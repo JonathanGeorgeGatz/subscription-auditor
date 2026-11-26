@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Subscription Auditor — free tool</title>
+<style>
+body{margin:0;background:#fbfaf7;color:#1c2230;font:16px/1.55 "Avenir Next","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:40px 18px 80px}
+h1{font-size:30px;margin:0 0 6px}
+.sub{color:#6a7180;margin:0 0 26px}
+a.big{display:block;background:#2E7FB8;color:#fff;text-decoration:none;font-size:19px;font-weight:700;
+border-radius:10px;padding:16px 20px;margin:10px 0}
+a.big span{display:block;font-size:13.5px;font-weight:400;opacity:.92;margin-top:2px}
+a.row{display:block;background:#fff;border:1px solid #d8d4ca;color:#1c2230;text-decoration:none;
+border-radius:10px;padding:12px 16px;margin:8px 0}
+a.row b{color:#2E7FB8}
+a.row span{display:block;font-size:13.5px;color:#6a7180}
+.warn{background:#fdf6e0;border:1px solid #8a6a12;color:#6c5410;border-radius:10px;padding:10px 14px;
+font-size:14px;margin:16px 0}
+.foot{color:#6a7180;font-size:13.5px;margin-top:30px;border-top:1px solid #d8d4ca;padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>The Subscription Auditor</h1>
+<p class="sub">Build It With AI &middot; Episode 42 &middot; free, offline, no account. One card-statement
+export in &rarr; every recurring charge priced per year: the creep, the duplicates, the two-card
+double pays, the renewals about to land.</p>
+
+<a class="big" href="Subscription_Auditor.html">Open the Subscription Auditor
+<span>One self-contained HTML file. Click "Load the Cindermill sample" or load your own CSV
+(Date, Description, Amount, Card). Nothing leaves your machine.</span></a>
+
+<a class="row" href="subscription-auditor-kit.zip"><b>Download the whole kit (zip)</b>
+<span>Tool + sample books + spec + prompts + independent Python checker + both wrong builds.</span></a>
+<a class="row" href="sample/statement.csv"><b>Sample statement</b> — Cindermill Creative
+<span>Fictional 9-person design studio; 393 rows, two cards, Dec 2024 &ndash; Nov 2026.</span></a>
+<a class="row" href="SPEC.md"><b>SPEC.md</b> — the law the tool implements<span>Integer cents,
+refusals, refunds, duplicates, cadence bands, the banner, the self-audit.</span></a>
+<a class="row" href="PROMPTS.md"><b>PROMPTS.md</b> — the three prompts, exactly as sent on camera</a>
+<a class="row" href="checker.py"><b>checker.py</b> — the blind Python rival
+<span>Written from the spec alone; 216 audits, 18,711 values, zero disagreements with the page.</span></a>
+
+<div class="warn">The two wrong builds from the episode are kept runnable, lies annotated:
+<a href="v1.html">v1</a> ("$37,251 a year&hellip; looks stable") and <a href="v2.html">v2</a>
+("$3,494 is being stolen"). The truth is $1,118. Don't run your business on either.</div>
+
+<div class="foot">Sample data is fictional; every merchant is invented. This page only sees
+charges — it can't tell you whether anyone still uses a tool, only what you pay for it.
+From the <em>Build It With AI</em> channel. No warranty.</div>
+</div>
+</body>
+</html>
