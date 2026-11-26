@@ -6,8 +6,8 @@ file, no account, nothing leaves your machine.
 
 ## Files
 
-- **Subscription_Auditor.html** — the tool. Open it in any browser. Click *Load the
-  Cindermill sample* or point it at your own export.
+- **Subscription_Auditor.html** — the tool. Open it in any browser. Press *Try the
+  sample business* (Cindermill Creative) or drop in your own export.
 - **sample/statement.csv** — Cindermill Creative, a fictional 9-person design studio:
   393 statement rows across two cards, Dec 2024 – Nov 2026. Every merchant is invented.
 - **sample/wrecked.csv** — the same statement with the dates mangled, to show the

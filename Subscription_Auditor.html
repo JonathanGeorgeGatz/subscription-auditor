@@ -4,104 +4,245 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Subscription Auditor</title>
+<meta name="description" content="Free, offline subscription auditor: one card statement CSV in, every recurring charge priced per year — price creep, duplicates, two-card overlaps, renewals.">
 <style>
-:root{--ink:#1c2230;--paper:#fbfaf7;--line:#d8d4ca;--accent:#2E7FB8;--accent2:#6B4A2F;
---good:#217a3c;--bad:#a8302a;--warn:#8a6a12;--mut:#6a7180}
+:root{
+  --bg:#f4f5f0; --surface:#ffffff; --surface-2:#eff1ea; --ink:#16180f; --mute:#565c4c; --dim:#80876f; --line:#e1e4d8;
+  --brand:#5c6c12; --brand-2:#4A3226; --brand-ink:#ffffff; --brand-soft:#eef2d6;
+  --good:#16865a; --good-bg:#e7f6ef; --warn:#a85a0a; --warn-bg:#fdf1e2; --bad:#c2333a; --bad-bg:#fdecec; --info:#2563c9; --info-bg:#e8f0fd;
+  --r:14px; --shadow:0 1px 2px rgba(20,24,10,.05),0 10px 28px -14px rgba(20,24,10,.22);
+  --f:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --m:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0f110c; --surface:#171a12; --surface-2:#1f2318; --ink:#eef1e6; --mute:#a9b09a; --dim:#737a64; --line:#2b3022;
+  --brand:#b4c94a; --brand-2:#c9a58c; --brand-ink:#141708; --brand-soft:#252c12;
+  --good:#3fbf8a; --good-bg:#10291f; --warn:#e3a04a; --warn-bg:#2d200f; --bad:#f06b70; --bad-bg:#2e1416; --info:#6ea0f5; --info-bg:#132036;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -12px rgba(0,0,0,.6);}}
+:root[data-theme=dark]{
+  --bg:#0f110c; --surface:#171a12; --surface-2:#1f2318; --ink:#eef1e6; --mute:#a9b09a; --dim:#737a64; --line:#2b3022;
+  --brand:#b4c94a; --brand-2:#c9a58c; --brand-ink:#141708; --brand-soft:#252c12;
+  --good:#3fbf8a; --good-bg:#10291f; --warn:#e3a04a; --warn-bg:#2d200f; --bad:#f06b70; --bad-bg:#2e1416; --info:#6ea0f5; --info-bg:#132036;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -12px rgba(0,0,0,.6);}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);
-font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
-.wrap{max-width:1060px;margin:0 auto;padding:28px 16px 80px}
-header h1{font-size:30px;margin:0 0 4px}
-header p{margin:0;color:var(--mut)}
-.badge{display:inline-block;font-size:12px;letter-spacing:.08em;border:1px solid var(--line);
-border-radius:4px;padding:2px 8px;color:var(--mut);margin-top:10px}
-.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:18px}
-.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
-label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
-select,input[type=file]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
-button{font:inherit;padding:8px 14px;border:1px solid var(--accent);border-radius:6px;
-background:var(--accent);color:#fff;cursor:pointer}
-button.ghost{background:#fff;color:var(--accent)}
-.stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
-.stat{flex:1 1 180px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
-.stat .n{font-size:26px;font-weight:700}
-.stat .l{font-size:13px;color:var(--mut)}
-.banner{display:none;margin-top:18px;padding:16px 18px;border-radius:10px;font-size:20px;font-weight:700;
-background:#fdebea;border:2px solid var(--bad);color:var(--bad)}
-.trust{display:none;margin-top:18px;padding:16px 18px;border-radius:10px;font-size:20px;font-weight:700;
-background:#fdf6e0;border:2px solid var(--warn);color:var(--warn)}
-h2{font-size:17px;margin:26px 0 8px}
-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-th,td{padding:7px 10px;text-align:left;font-size:14px;border-top:1px solid var(--line)}
-th{background:#f3f1ea;border-top:0;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
-td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
-.up{color:var(--bad);font-weight:600}
-.ok{color:var(--good)}
-.mut{color:var(--mut)}
-.pill{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;border:1px solid var(--line)}
-.pill.new{border-color:var(--accent);color:var(--accent)}
-#selfaudit{font-size:14px}
-#selfaudit li{margin:2px 0}
-.footnote{color:var(--mut);font-size:13.5px;margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+@media(min-width:760px){.wrap{padding:0 28px}}
+a{color:inherit}
+/* brand bar */
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:56px}
+.logo{width:30px;height:30px;border-radius:9px;background:var(--brand);display:grid;place-items:center;color:var(--brand-ink);flex:none}
+.bar b{font-weight:750;letter-spacing:-.01em;white-space:nowrap}
+.sp{flex:1}
+.pill{font:600 12px var(--m);color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap}
+.pill.ok{color:var(--good);border-color:color-mix(in srgb,var(--good) 35%,var(--line))}
+.lnk{color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+.lnk:hover{color:var(--ink)}
+@media(max-width:620px){.hide-s{display:none}}
+/* hero */
+.hero{padding:38px 0 22px;display:grid;gap:22px;align-items:end}
+@media(min-width:900px){.hero{grid-template-columns:1.35fr 1fr}}
+.eyebrow{font:700 12px var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
+h1{font-size:clamp(30px,4.8vw,48px);line-height:1.04;letter-spacing:-.035em;margin:10px 0 12px;font-weight:820}
+h1 em{font-style:normal;color:var(--brand)}
+.sub{color:var(--mute);font-size:17px;max-width:60ch;margin:0}
+.checks{list-style:none;margin:0;padding:16px 18px;display:grid;gap:9px}
+.checks li{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--mute)}
+.checks li b{color:var(--ink);font-weight:650}
+.checks .dot{flex:none;width:20px;height:20px;border-radius:6px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font:800 11px var(--m)}
+/* cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.grid2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.drop{position:relative;padding:20px;border:1.5px dashed color-mix(in srgb,var(--brand) 35%,var(--line));border-radius:var(--r);background:var(--surface);transition:border-color .15s,background .15s;cursor:pointer;display:flex;gap:16px;align-items:center}
+.drop:hover,.drop.over{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 6%,var(--surface))}
+.drop.loaded{border-style:solid;border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.drop .ico{flex:none;width:46px;height:46px;border-radius:12px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center}
+.drop h3{margin:0;font-size:16px}
+.drop .hint{color:var(--mute);font-size:13.5px}
+.drop .cols{font:12px var(--m);color:var(--dim);margin-top:2px}
+.drop .state{font:600 13px var(--f);color:var(--good);margin-top:4px}
+.drop .state:empty{display:none}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+.dials{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+.dial{display:flex;flex-direction:column;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;flex:1 1 180px}
+.dial label{font:700 11px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.dial select{font:650 14.5px var(--f);color:var(--ink);background:transparent;border:0;outline:0;padding:2px 0;cursor:pointer;-webkit-appearance:none;appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);background-position:calc(100% - 9px) 55%,calc(100% - 4px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:18px}
+.dial select option{color:#111;background:#fff}
+.dial:focus-within{border-color:var(--brand)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 4px}
+.btn{appearance:none;border:0;border-radius:11px;padding:11px 18px;font:700 15px var(--f);cursor:pointer;transition:transform .1s,box-shadow .15s,background .15s;color:var(--ink)}
+.btn.primary{background:var(--brand);color:var(--brand-ink);box-shadow:0 8px 20px -10px var(--brand)}
+.btn.primary:hover{transform:translateY(-1px)}
+.btn.ghost{background:var(--surface);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--dim)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+/* verdict */
+.banner{display:none;gap:14px;align-items:flex-start;border-radius:var(--r);padding:16px 18px;margin:24px 0 14px;border:1px solid}
+.banner .ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:18px}
+.banner h2{margin:0;font-size:19px;letter-spacing:-.01em}
+.banner p{margin:4px 0 0;color:var(--mute)}
+.banner.bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 35%,transparent)} .banner.bad .ic{background:var(--bad)} .banner.bad h2{color:var(--bad)}
+.banner.good{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 35%,transparent)} .banner.good .ic{background:var(--good)} .banner.good h2{color:var(--good)}
+.banner.warn{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)} .banner.warn .ic{background:var(--warn)} .banner.warn h2{color:var(--warn)}
+/* KPI tiles */
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:900px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{padding:16px 16px 14px;min-width:0}
+.kpi .k{font:700 11px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.kpi .v{font-size:clamp(22px,3vw,28px);font-weight:820;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .d{color:var(--mute);font-size:13px;margin-top:2px}
+.kpi.hot .v{color:var(--bad)}
+.bars{display:flex;gap:3px;align-items:flex-end;height:30px;margin-top:10px}
+.bars i{flex:1;background:color-mix(in srgb,var(--brand) 32%,transparent);border-radius:3px 3px 0 0;min-height:2px}
+.bars i.on{background:var(--bad)}
+/* leak breakdown */
+.leak{padding:16px 18px;margin-top:12px}
+.leak .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.leak h3{margin:0;font-size:15px}
+.leak .top span{font:600 12px var(--m);color:var(--dim)}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:12px 0 10px;background:var(--surface-2)}
+.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--mute)}
+.legend b{color:var(--ink);font-variant-numeric:tabular-nums}
+.legend s{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;text-decoration:none}
+.c1{background:var(--bad)} .c2{background:var(--warn)} .c3{background:var(--brand-2)}
+/* sections + table */
+.sec{margin:28px 0 10px;display:flex;align-items:baseline;gap:10px}
+.sec h2{margin:0;font-size:18px;letter-spacing:-.01em}
+.sec .n{font:600 12px var(--m);color:var(--dim)}
+.sec .why2{color:var(--mute);font-size:13px;margin-left:auto;text-align:right}
+@media(max-width:620px){.sec{flex-wrap:wrap}.sec .why2{margin-left:0;text-align:left;width:100%}}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font:700 11px var(--m);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--surface-2)}
+th.r,td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.key{font-weight:650}
+td:not(.key){white-space:nowrap}
+td code,.mono{font:12.5px var(--m);color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:6px;font:700 11px var(--m);letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:3px 7px;white-space:nowrap}
+.chip.bad{background:var(--bad-bg);color:var(--bad)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.info{background:var(--info-bg);color:var(--info)} .chip.good{background:var(--good-bg);color:var(--good)} .chip.plain{background:var(--surface-2);color:var(--mute)}
+.none{padding:18px;color:var(--mute);font-size:14px;margin:0}
+.up{color:var(--bad);font-weight:700}
+.mut{color:var(--mute)}
+#selfaudit ul{list-style:none;margin:0;padding:14px;display:flex;flex-wrap:wrap;gap:8px}
+#selfaudit li{display:inline-flex;align-items:center;gap:6px;font:700 11.5px var(--m);letter-spacing:.03em;border-radius:7px;padding:5px 9px}
+#selfaudit li.ok{background:var(--good-bg);color:var(--good)} #selfaudit li.up{background:var(--bad-bg);color:var(--bad)}
+.empty{padding:40px 18px;text-align:center;color:var(--mute);margin-top:24px}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
 .hidden{display:none}
+footer{color:var(--dim);font-size:13px;padding:34px 0 54px;border-top:1px solid var(--line);margin-top:38px;display:grid;gap:8px}
+footer a{color:var(--mute)}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.bar,.actions,.dials,.intake,.hero .sub,.hero .checks,footer a.lnk{display:none!important} body{background:#fff;color:#000} .card{box-shadow:none} .hero{padding-top:0}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <h1>The Subscription Auditor</h1>
-  <p>One card statement export in &rarr; every recurring charge, priced per year: what crept up,
-     what billed twice, what's riding on two cards, and what's about to renew. Offline; nothing leaves this file.</p>
-  <div class="badge">BUILD IT WITH AI &middot; EPISODE 42 &middot; FREE TOOL</div>
-</header>
+<header class="bar"><div class="wrap">
+  <div class="logo" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
+  <b>The Subscription Auditor</b><span class="pill ok hide-s">● runs offline · your file stays on your computer</span>
+  <span class="sp"></span>
+  <a class="lnk hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="btn ghost" id="theme" style="padding:7px 11px" aria-label="Toggle dark mode">◐</button>
+</div></header>
 
-<div class="panel">
-  <div class="row">
-    <div><label>Statement CSV (Date, Description, Amount, Card)</label>
-      <input type="file" id="file" accept=".csv,text/csv"></div>
-    <div><label>Price-creep alert over</label>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Build It With AI · Episode 42 · free tool</div>
+      <h1>Every subscription on your card, <em>priced by the year.</em></h1>
+      <p class="sub">Drop in one card-statement export. Every recurring charge has to prove its rhythm — then you see what crept up, what billed twice, what's riding on two cards, and what renews next. Nothing is uploaded anywhere.</p>
+    </div>
+    <ul class="card checks" aria-label="What it checks">
+      <li><span class="dot">↑</span><span><b>Price creep</b> — every raise nobody clicked “agree” on, priced per year</span></li>
+      <li><span class="dot">×2</span><span><b>Duplicates held</b> — same merchant, card and amount inside the window</span></li>
+      <li><span class="dot">⇄</span><span><b>Two cards, one product</b> — overlaps flagged, card replacements not</span></li>
+      <li><span class="dot">⏲</span><span><b>Renewals ≤ 45 days out</b> — annual bills before they land</span></li>
+    </ul>
+  </section>
+
+  <div class="intake">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".csv,text/csv" aria-label="Choose your statement CSV">
+      <span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h4"/></svg></span>
+      <span><h3>Your card statement (CSV)</h3><span class="hint">Drop the file here or click to choose. One export covering both cards is fine.</span>
+      <div class="cols">Date, Description, Amount, Card</div><div class="state" id="state"></div></span>
+    </label>
+  </div>
+
+  <div class="dials">
+    <div class="dial"><label for="creep">Price-creep alert over</label>
       <select id="creep"><option value="0">any increase</option><option value="5" selected>5%</option><option value="10">10%</option></select></div>
-    <div><label>Duplicate window</label>
+    <div class="dial"><label for="dup">Duplicate window</label>
       <select id="dup"><option value="2">2 days</option><option value="3" selected>3 days</option><option value="5">5 days</option></select></div>
-    <div><label>"New" means started within</label>
+    <div class="dial"><label for="newwin">“New” means started within</label>
       <select id="newwin"><option value="30">30 days</option><option value="60" selected>60 days</option><option value="90">90 days</option></select></div>
-    <div><button class="ghost" id="loadsample">Load the Cindermill sample</button></div>
   </div>
-</div>
-
-<div id="out" class="hidden">
-  <div class="trust" id="trustbanner">DO NOT TRUST THIS AUDIT &mdash; <span id="trustwhy"></span>. Findings withheld.</div>
-  <div class="banner" id="banner">DO NOT PAY THIS ON AUTOPILOT &mdash; <span id="bannerwhy"></span></div>
-
-  <div id="findings">
-  <div class="stats">
-    <div class="stat"><div class="n" id="s_annual">&mdash;</div><div class="l">recurring spend, per year</div></div>
-    <div class="stat"><div class="n up" id="s_waste">&mdash;</div><div class="l">leak found, per year (<span id="s_wastepct"></span> of it)</div></div>
-    <div class="stat"><div class="n" id="s_count">&mdash;</div><div class="l">recurring merchants</div></div>
-    <div class="stat"><div class="n" id="s_rows">&mdash;</div><div class="l">rows read / refused</div></div>
+  <div class="actions">
+    <button class="btn primary" id="loadsample">Try the sample business</button>
+    <span class="mut" style="font-size:13.5px">Cindermill Creative · 393 rows · fictional</span>
+    <span class="sp"></span>
+    <button class="btn ghost" id="csv" disabled>Download findings (CSV)</button>
+    <button class="btn ghost" id="print" disabled>Print / PDF</button>
   </div>
 
-  <h2>Price creep</h2><div id="t_creep"></div>
-  <h2>Duplicate charges (held)</h2><div id="t_dups"></div>
-  <h2>Same product on two cards</h2><div id="t_twocard"></div>
-  <h2>Annual renewals coming up</h2><div id="t_renew"></div>
-  <h2>New subscriptions</h2><div id="t_new"></div>
-  <h2>Every recurring merchant</h2><div id="t_merch"></div>
-  <h2>Credits & refunds</h2><div id="t_credits"></div>
+  <div class="card empty fade" id="empty"><b>Nothing audited yet</b>Drop in your statement, or press “Try the sample business” to see a full report on made-up data.</div>
+
+  <div id="out" class="hidden">
+    <div class="banner warn fade" id="trustbanner" role="alert"><div class="ic">!</div><div><h2>DO NOT TRUST THIS AUDIT</h2><p><span id="trustwhy"></span>. Findings withheld — only the refused rows are shown below.</p></div></div>
+    <div class="banner bad fade" id="banner" role="alert"><div class="ic">!</div><div><h2>DO NOT PAY THIS ON AUTOPILOT</h2><p id="bannerwhy"></p></div></div>
+    <div class="banner good fade" id="okbanner"><div class="ic">✓</div><div><h2>Under the 10% line</h2><p id="okwhy"></p></div></div>
+
+    <div id="findings">
+      <div class="kpis fade">
+        <div class="card kpi"><div class="k">Recurring spend / yr</div><div class="v" id="s_annual">—</div><div class="d">every merchant with a real rhythm</div><div class="bars" id="b_annual"></div></div>
+        <div class="card kpi hot"><div class="k">Leak found / yr</div><div class="v" id="s_waste">—</div><div class="d"><span id="s_wastepct"></span> of recurring spend</div></div>
+        <div class="card kpi"><div class="k">Recurring merchants</div><div class="v" id="s_count">—</div><div class="d" id="s_countd">&nbsp;</div></div>
+        <div class="card kpi"><div class="k">Rows read / refused</div><div class="v" id="s_rows">—</div><div class="d" id="s_rowsd">&nbsp;</div></div>
+      </div>
+      <div class="card leak fade">
+        <div class="top"><h3>Where the leak comes from</h3><span>per year</span></div>
+        <div class="stack" id="stack"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+
+      <div class="sec"><h2>Price creep</h2><span class="n" id="n_creep"></span><span class="why2">first price vs today, above the dial</span></div>
+      <div class="card tbl fade" id="t_creep"></div>
+      <div class="grid2">
+        <div><div class="sec"><h2>Duplicate charges</h2><span class="n" id="n_dups"></span><span class="why2">held, not counted twice</span></div><div class="card tbl fade" id="t_dups"></div></div>
+        <div><div class="sec"><h2>Same product, two cards</h2><span class="n" id="n_twocard"></span></div><div class="card tbl fade" id="t_twocard"></div></div>
+      </div>
+      <div class="grid2">
+        <div><div class="sec"><h2>Renewals coming up</h2><span class="n" id="n_renew"></span></div><div class="card tbl fade" id="t_renew"></div></div>
+        <div><div class="sec"><h2>New subscriptions</h2><span class="n" id="n_new"></span></div><div class="card tbl fade" id="t_new"></div></div>
+      </div>
+      <div class="sec"><h2>Every recurring merchant</h2><span class="n" id="n_merch"></span><span class="why2">cadence from the median gap between charges</span></div>
+      <div class="card tbl fade" id="t_merch"></div>
+      <div class="sec"><h2>Credits &amp; refunds</h2><span class="n" id="n_credits"></span></div>
+      <div class="card tbl fade" id="t_credits"></div>
+    </div>
+
+    <div class="grid2">
+      <div><div class="sec"><h2>Rows it refused to guess at</h2><span class="n" id="n_refusals"></span></div><div class="card tbl fade" id="t_refusals"></div></div>
+      <div><div class="sec"><h2>Self-audit</h2><span class="n">runs every time</span></div><div class="card fade" id="selfaudit"></div></div>
+    </div>
   </div>
 
-  <h2>Refused rows</h2><div id="t_refusals"></div>
-  <h2>Self-audit</h2><div class="panel" id="selfaudit"></div>
-</div>
-
-<div class="footnote">
-  This page only sees charges. It can tell you who you are paying, how the price moved and what
-  billed twice &mdash; it cannot tell you whether anyone still uses the thing. That last call stays with you.
-  Sample data is fictional (Cindermill Creative; every merchant invented). Free from the
-  <em>Build It With AI</em> channel &mdash; prompts, spec, sample books and an independent Python
-  checker ship in the same folder.
-</div>
-</div>
+  <footer>
+    <div>This page only sees charges. It can tell you who you pay, how the price moved and what billed twice — it can't tell you whether anyone still uses the thing. That call stays with you.</div>
+    <div>Sample data is fictional (Cindermill Creative; every merchant invented). Prompts, spec, sample files and an independent Python checker ship in the same folder. Not financial advice.</div>
+    <div>Made on <a href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">Build It With AI</a> · <a class="lnk" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">all the free tools</a></div>
+  </footer>
+</main>
 
 <script>/* The Subscription Auditor - engine (the law). Pure function, no DOM, no network.
    audit(csvText, {creepPct, dupWindow, newWindow}) -> result object per SPEC.md */
@@ -804,26 +945,31 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 "use strict";
 const $=id=>document.getElementById(id);
 const money=c=>{const n=Math.abs(c);const s=(n/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});return (c<0?"-$":"$")+s};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const days=(a,b)=>Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/864e5);
 let csvText=null;
 function dials(){return {creepPct:+$("creep").value,dupWindow:+$("dup").value,newWindow:+$("newwin").value}}
 function table(cols,rows){
-  if(!rows.length)return '<p class="mut">None found.</p>';
-  let h="<table><tr>"+cols.map(c=>`<th${c.r?' class="r"':''}>${c.h}</th>`).join("")+"</tr>";
-  for(const r of rows)h+="<tr>"+cols.map((c,i)=>`<td${c.r?' class="r"':''}>${r[i]}</td>`).join("")+"</tr>";
-  return h+"</table>";
+  if(!rows.length)return '<p class="none">None found.</p>';
+  let h="<table><thead><tr>"+cols.map(c=>`<th${c.r?' class="r"':''}>${c.h}</th>`).join("")+"</tr></thead><tbody>";
+  for(const r of rows)h+="<tr>"+cols.map((c,i)=>`<td class="${c.r?'r':''}${c.k?' key':''}">${r[i]}</td>`).join("")+"</tr>";
+  return h+"</tbody></table>";
 }
+const count=(id,n,word)=>{$(id).textContent=n+" "+word+(n===1?"":"s")};
 function render(){
   if(csvText===null)return;
   const r=window.__lastResult=SubAudit.audit(csvText,dials());
-  $("out").classList.remove("hidden");
-  if(r.error){$("findings").innerHTML='<p class="up">'+r.error+'</p>';return}
-  $("t_refusals").innerHTML=table([{h:"Line"},{h:"Reason"}],r.refusals.map(x=>[x.line,x.reason]));
+  $("empty").classList.add("hidden");$("out").classList.remove("hidden");
+  $("csv").disabled=$("print").disabled=false;
+  if(r.error){$("findings").innerHTML='<p class="up">'+esc(r.error)+'</p>';return}
+  $("t_refusals").innerHTML=table([{h:"Line"},{h:"Reason"}],r.refusals.map(x=>['<code>line '+x.line+'</code>',esc(x.reason)]));
+  count("n_refusals",r.refusals.length,"row");
   const sa=r.selfAudit;
-  $("selfaudit").innerHTML="<ul>"+sa.checks.map(c=>`<li class="${c.pass?'ok':'up'}">${c.pass?'&#10003;':'&#10007;'} ${c.name}</li>`).join("")+"</ul>";
+  $("selfaudit").innerHTML="<ul>"+sa.checks.map(c=>`<li class="${c.pass?'ok':'up'}">${c.pass?'&#10003;':'&#10007;'} ${esc(c.name)}</li>`).join("")+"</ul>";
   if(r.withheld){
-    $("trustbanner").style.display="block";
-    $("trustwhy").textContent=sa.checks.filter(c=>!c.pass).map(c=>c.name).join("; ");
-    $("banner").style.display="none";$("findings").style.display="none";return;
+    $("trustbanner").style.display="flex";
+    $("trustwhy").textContent="Failed: "+sa.checks.filter(c=>!c.pass).map(c=>c.name).join("; ");
+    $("banner").style.display="none";$("okbanner").style.display="none";$("findings").style.display="none";return;
   }
   $("trustbanner").style.display="none";$("findings").style.display="";
   const t=r.totals;
@@ -831,41 +977,85 @@ function render(){
   $("s_waste").textContent=money(t.wasteTotalCents);
   $("s_wastepct").textContent=t.wastePct+"%";
   $("s_count").textContent=r.merchants.length;
+  $("s_countd").textContent=r.newSubs.length+" new · "+r.renewals.length+" renewing soon";
   $("s_rows").textContent=r.rows.total+" / "+r.rows.refused;
-  $("banner").style.display=r.banner?"block":"none";
-  $("bannerwhy").textContent=money(t.wasteTotalCents)+" a year ("+t.wastePct+"%) is leaking from "+money(t.annualizedCents)+" of recurring spend";
+  $("s_rowsd").textContent=r.rows.held+" held · "+r.rows.credits+" credits";
+  const flagged=new Set([...r.creep.map(x=>x.key),...r.twoCard.map(x=>x.key),...r.duplicates.map(x=>x.key)]);
+  const ms=[...r.merchants].sort((a,b)=>b.annualizedCents-a.annualizedCents);
+  const mx=Math.max(1,...ms.map(m=>m.annualizedCents));
+  $("b_annual").innerHTML=ms.map(m=>`<i class="${flagged.has(m.key)?'on':''}" title="${esc(m.key)}" style="height:${Math.max(4,m.annualizedCents/mx*100)}%"></i>`).join("");
+  $("banner").style.display=r.banner?"flex":"none";
+  $("okbanner").style.display=r.banner?"none":"flex";
+  const why=money(t.wasteTotalCents)+" a year ("+t.wastePct+"%) is leaking from "+money(t.annualizedCents)+" of recurring spend";
+  $("bannerwhy").textContent=why+" — past the 10% line. Read the findings before the next statement closes.";
+  $("okwhy").textContent=why+".";
+  const parts=[["Two cards",t.wasteTwoCardCents,"c1"],["Price creep",t.wasteCreepCents,"c2"],["Duplicates held",t.wasteDupCents,"c3"]];
+  const tot=Math.max(1,t.wasteTotalCents);
+  $("stack").innerHTML=parts.map(p=>p[1]?`<i class="${p[2]}" style="width:${p[1]/tot*100}%" title="${p[0]}"></i>`:"").join("");
+  $("legend").innerHTML=parts.map(p=>`<span><s class="${p[2]}"></s>${p[0]} <b>${money(p[1])}</b></span>`).join("");
   $("t_creep").innerHTML=table(
-    [{h:"Merchant"},{h:"Was",r:1},{h:"Is now",r:1},{h:"Up",r:1},{h:"Extra / year",r:1}],
-    r.creep.map(c=>[c.key,money(c.firstCents),money(c.lastCents),'<span class="up">+'+c.pct+'%</span>',money(c.extraPerYearCents)]));
+    [{h:"Merchant",k:1},{h:"Was",r:1},{h:"Is now",r:1},{h:"Up",r:1},{h:"Extra / year",r:1}],
+    r.creep.map(c=>[esc(c.key),money(c.firstCents),money(c.lastCents),'<span class="chip bad">+'+c.pct+'%</span>',money(c.extraPerYearCents)]));
+  count("n_creep",r.creep.length,"merchant");
   $("t_dups").innerHTML=table(
-    [{h:"Merchant"},{h:"Card"},{h:"Amount",r:1},{h:"Held charge"},{h:"Matches"}],
-    r.duplicates.map(d=>[d.key,"&hellip;"+d.card,money(d.amountCents),d.heldDate,d.matchedDate]));
+    [{h:"Merchant",k:1},{h:"Card"},{h:"Amount",r:1},{h:"Held charge"},{h:"Matches"}],
+    r.duplicates.map(d=>[esc(d.key),'<code>&hellip;'+d.card+'</code>',money(d.amountCents),'<span class="chip warn">'+d.heldDate+'</span>',d.matchedDate]));
+  count("n_dups",r.duplicates.length,"charge");
   $("t_twocard").innerHTML=table(
-    [{h:"Merchant"},{h:"Cards"},{h:"Waste / year",r:1}],
-    r.twoCard.map(x=>[x.key,x.cards.map(c=>"&hellip;"+c).join(" + "),money(x.wastePerYearCents)]));
+    [{h:"Merchant",k:1},{h:"Cards"},{h:"Waste / year",r:1}],
+    r.twoCard.map(x=>[esc(x.key),x.cards.map(c=>'<code>&hellip;'+c+'</code>').join(" + "),'<span class="up">'+money(x.wastePerYearCents)+'</span>']));
+  count("n_twocard",r.twoCard.length,"merchant");
   $("t_renew").innerHTML=table(
-    [{h:"Merchant"},{h:"Expected"},{h:"Amount",r:1}],
-    r.renewals.map(x=>[x.key,x.expectedDate,money(x.amountCents)]));
+    [{h:"Merchant",k:1},{h:"Expected"},{h:"Amount",r:1}],
+    r.renewals.map(x=>{const d=r.statementEnd?days(r.statementEnd,x.expectedDate):null;
+      return [esc(x.key),x.expectedDate+(d!==null?' <span class="chip info">in '+d+' days</span>':''),money(x.amountCents)]}));
+  count("n_renew",r.renewals.length,"renewal");
   $("t_new").innerHTML=table(
-    [{h:"Merchant"},{h:"First charge"},{h:"Per year",r:1}],
-    r.newSubs.map(x=>['<span class="pill new">NEW</span> '+x.key,x.firstDate,money(x.annualizedCents)]));
+    [{h:"Merchant",k:1},{h:"First charge"},{h:"Per year",r:1}],
+    r.newSubs.map(x=>['<span class="chip info">NEW</span> '+esc(x.key),x.firstDate,money(x.annualizedCents)]));
+  count("n_new",r.newSubs.length,"merchant");
   $("t_merch").innerHTML=table(
-    [{h:"Merchant"},{h:"Cadence"},{h:"Charges",r:1},{h:"Current",r:1},{h:"Per year",r:1},{h:"Cards"}],
-    r.merchants.map(m=>[m.key,m.cadence,m.count,money(m.lastCents),money(m.annualizedCents),
-      m.cards.map(c=>"&hellip;"+c.card+(c.active?"":" (old)")).join(", ")]));
+    [{h:"Merchant",k:1},{h:"Cadence"},{h:"Charges",r:1},{h:"Current",r:1},{h:"Per year",r:1},{h:"Cards"}],
+    r.merchants.map(m=>[esc(m.key),'<span class="chip plain">'+esc(m.cadence)+'</span>',m.count,money(m.lastCents),money(m.annualizedCents),
+      m.cards.map(c=>'<code>&hellip;'+c.card+(c.active?"":" (old)")+'</code>').join(", ")]));
+  count("n_merch",r.merchants.length,"merchant");
   $("t_credits").innerHTML=table(
-    [{h:"Line"},{h:"Merchant"},{h:"Amount",r:1},{h:"Explains"}],
-    r.credits.map(c=>[c.line,c.key,money(-c.amountCents),
-      c.matchedChargeLine?('charge on line '+c.matchedChargeLine):'<span class="mut">no matching charge</span>']));
+    [{h:"Line"},{h:"Merchant",k:1},{h:"Amount",r:1},{h:"Explains"}],
+    r.credits.map(c=>['<code>line '+c.line+'</code>',esc(c.key),money(-c.amountCents),
+      c.matchedChargeLine?('<span class="chip good">matched</span> charge on line '+c.matchedChargeLine):'<span class="chip warn">unmatched</span> <span class="mut">no matching charge</span>']));
+  count("n_credits",r.credits.length,"credit");
 }
-$("file").addEventListener("change",e=>{
-  const f=e.target.files[0];if(!f)return;
-  const rd=new FileReader();rd.onload=()=>{csvText=rd.result;render()};rd.readAsText(f);
-});
+function loaded(name,text){
+  $("state").textContent="✓ "+name+" · "+Math.max(0,text.trim().split(/\r?\n/).length-1)+" rows";
+  $("drop").classList.add("loaded");
+}
+function readFile(f){const rd=new FileReader();rd.onload=()=>{csvText=rd.result;loaded(f.name,csvText);render()};rd.readAsText(f);}
+$("file").addEventListener("change",e=>{const f=e.target.files[0];if(f)readFile(f)});
+["dragenter","dragover"].forEach(ev=>$("drop").addEventListener(ev,e=>{e.preventDefault();$("drop").classList.add("over")}));
+["dragleave","drop"].forEach(ev=>$("drop").addEventListener(ev,e=>{e.preventDefault();$("drop").classList.remove("over")}));
+$("drop").addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)readFile(f)});
 $("loadsample").addEventListener("click",()=>{
-  csvText=document.getElementById("sampledata").textContent.trim()+"\n";render();
+  csvText=document.getElementById("sampledata").textContent.trim()+"\n";loaded("cindermill-statement.csv",csvText);render();
 });
 ["creep","dup","newwin"].forEach(id=>$(id).addEventListener("change",render));
+$("csv").addEventListener("click",()=>{
+  const r=window.__lastResult;if(!r)return;
+  const rows=[["finding","merchant","detail","amount_per_year_or_charge"]];
+  if(r.withheld){r.refusals.forEach(x=>rows.push(["refused row","","line "+x.line+": "+x.reason,""]));}
+  else{
+    r.creep.forEach(c=>rows.push(["price creep",c.key,money(c.firstCents)+" -> "+money(c.lastCents)+" (+"+c.pct+"%)",money(c.extraPerYearCents)]));
+    r.duplicates.forEach(d=>rows.push(["duplicate held",d.key,"card "+d.card+", "+d.heldDate+" matches "+d.matchedDate,money(d.amountCents)]));
+    r.twoCard.forEach(x=>rows.push(["two cards",x.key,"cards "+x.cards.join(" + "),money(x.wastePerYearCents)]));
+    r.renewals.forEach(x=>rows.push(["renewal due",x.key,x.expectedDate,money(x.amountCents)]));
+    r.newSubs.forEach(x=>rows.push(["new subscription",x.key,"first "+x.firstDate,money(x.annualizedCents)]));
+    r.refusals.forEach(x=>rows.push(["refused row","","line "+x.line+": "+x.reason,""]));
+  }
+  const blob=new Blob([rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\n")+"\n"],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="subscription-findings.csv";document.body.appendChild(a);a.click();a.remove();
+});
+$("print").addEventListener("click",()=>window.print());
+$("theme").addEventListener("click",()=>{const d=document.documentElement;
+  d.dataset.theme=(d.dataset.theme==="dark"||(!d.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";});
 window.__render=render;window.__setCsv=t=>{csvText=t;render()};
 })();
 </script>

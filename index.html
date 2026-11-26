@@ -4,51 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Subscription Auditor — free tool</title>
+<meta name="description" content="Free, offline subscription auditor from the Build It With AI channel.">
 <style>
-body{margin:0;background:#fbfaf7;color:#1c2230;font:16px/1.55 "Avenir Next","Segoe UI",system-ui,sans-serif}
-.wrap{max-width:760px;margin:0 auto;padding:40px 18px 80px}
-h1{font-size:30px;margin:0 0 6px}
-.sub{color:#6a7180;margin:0 0 26px}
-a.big{display:block;background:#2E7FB8;color:#fff;text-decoration:none;font-size:19px;font-weight:700;
-border-radius:10px;padding:16px 20px;margin:10px 0}
-a.big span{display:block;font-size:13.5px;font-weight:400;opacity:.92;margin-top:2px}
-a.row{display:block;background:#fff;border:1px solid #d8d4ca;color:#1c2230;text-decoration:none;
-border-radius:10px;padding:12px 16px;margin:8px 0}
-a.row b{color:#2E7FB8}
-a.row span{display:block;font-size:13.5px;color:#6a7180}
-.warn{background:#fdf6e0;border:1px solid #8a6a12;color:#6c5410;border-radius:10px;padding:10px 14px;
-font-size:14px;margin:16px 0}
-.foot{color:#6a7180;font-size:13.5px;margin-top:30px;border-top:1px solid #d8d4ca;padding-top:14px}
+:root{
+  --bg:#f4f5f0; --surface:#ffffff; --surface-2:#eff1ea; --ink:#16180f; --mute:#565c4c; --dim:#80876f; --line:#e1e4d8;
+  --brand:#5c6c12; --brand-2:#4A3226; --brand-ink:#ffffff; --brand-soft:#eef2d6;
+  --good:#16865a; --good-bg:#e7f6ef; --warn:#a85a0a; --warn-bg:#fdf1e2; --bad:#c2333a; --bad-bg:#fdecec; --info:#2563c9; --info-bg:#e8f0fd;
+  --r:14px; --shadow:0 1px 2px rgba(20,24,10,.05),0 10px 28px -14px rgba(20,24,10,.22);
+  --f:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --m:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0f110c; --surface:#171a12; --surface-2:#1f2318; --ink:#eef1e6; --mute:#a9b09a; --dim:#737a64; --line:#2b3022;
+  --brand:#b4c94a; --brand-2:#c9a58c; --brand-ink:#141708; --brand-soft:#252c12;
+  --good:#3fbf8a; --good-bg:#10291f; --warn:#e3a04a; --warn-bg:#2d200f; --bad:#f06b70; --bad-bg:#2e1416; --info:#6ea0f5; --info-bg:#132036;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -12px rgba(0,0,0,.6);}}
+:root[data-theme=dark]{
+  --bg:#0f110c; --surface:#171a12; --surface-2:#1f2318; --ink:#eef1e6; --mute:#a9b09a; --dim:#737a64; --line:#2b3022;
+  --brand:#b4c94a; --brand-2:#c9a58c; --brand-ink:#141708; --brand-soft:#252c12;
+  --good:#3fbf8a; --good-bg:#10291f; --warn:#e3a04a; --warn-bg:#2d200f; --bad:#f06b70; --bad-bg:#2e1416; --info:#6ea0f5; --info-bg:#132036;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -12px rgba(0,0,0,.6);}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 var(--f);-webkit-font-smoothing:antialiased}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:56px}
+.logo{width:30px;height:30px;border-radius:9px;background:var(--brand);display:grid;place-items:center;color:var(--brand-ink);flex:none}
+.bar b{font-weight:750;white-space:nowrap} .sp{flex:1}
+.lnk{color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap} .lnk:hover{color:var(--ink)}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 11px;font:700 14px var(--f);cursor:pointer}
+@media(max-width:560px){.hide-s{display:none}}
+.eyebrow{font:700 12px var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--brand);margin-top:40px}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.03;letter-spacing:-.035em;margin:10px 0 12px;font-weight:820}
+.sub{color:var(--mute);font-size:17px;margin:0 0 26px;max-width:62ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+a.open{display:flex;gap:18px;align-items:center;text-decoration:none;color:var(--brand-ink);background:var(--brand);border-radius:18px;padding:22px 24px;box-shadow:0 18px 40px -20px var(--brand);transition:transform .12s}
+a.open:hover{transform:translateY(-2px)}
+a.open .t{font-size:21px;font-weight:800;letter-spacing:-.01em}
+a.open .s{font-size:14px;opacity:.88;margin-top:2px}
+a.open .arr{margin-left:auto;font-size:28px;font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0 30px}
+.stats div{padding:14px 16px;border-right:1px solid var(--line)} .stats div:last-child{border-right:0}
+.stats b{display:block;font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stats span{font-size:12.5px;color:var(--mute)}
+@media(max-width:520px){.stats{grid-template-columns:1fr}.stats div{border-right:0;border-bottom:1px solid var(--line)}.stats div:last-child{border-bottom:0}}
+h2{font-size:18px;margin:0 0 10px;letter-spacing:-.01em}
+.files{display:grid;gap:10px;grid-template-columns:1fr}
+@media(min-width:720px){.files{grid-template-columns:1fr 1fr}}
+a.file{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;text-decoration:none;color:var(--ink);transition:border-color .15s}
+a.file:hover{border-color:var(--brand)}
+a.file .fi{flex:none;width:34px;height:34px;border-radius:9px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font:800 12px var(--m)}
+a.file b{display:block;font-size:14.5px} a.file span span{display:block;font-size:13px;color:var(--mute)}
+a.file .go{margin-left:auto;color:var(--dim);font-weight:800}
+.warn{margin:26px 0 0;padding:16px 18px;border-radius:var(--r);background:var(--warn-bg);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);font-size:14.5px}
+.warn b{color:var(--warn)} .warn a{color:var(--ink);font-weight:700}
+footer{color:var(--dim);font-size:13px;padding:30px 0 50px;border-top:1px solid var(--line);margin-top:34px}
+footer a{color:var(--mute)}
 </style>
 </head>
 <body>
-<div class="wrap">
-<h1>The Subscription Auditor</h1>
-<p class="sub">Build It With AI &middot; Episode 42 &middot; free, offline, no account. One card-statement
-export in &rarr; every recurring charge priced per year: the creep, the duplicates, the two-card
-double pays, the renewals about to land.</p>
-
-<a class="big" href="Subscription_Auditor.html">Open the Subscription Auditor
-<span>One self-contained HTML file. Click "Load the Cindermill sample" or load your own CSV
-(Date, Description, Amount, Card). Nothing leaves your machine.</span></a>
-
-<a class="row" href="subscription-auditor-kit.zip"><b>Download the whole kit (zip)</b>
-<span>Tool + sample books + spec + prompts + independent Python checker + both wrong builds.</span></a>
-<a class="row" href="sample/statement.csv"><b>Sample statement</b> — Cindermill Creative
-<span>Fictional 9-person design studio; 393 rows, two cards, Dec 2024 &ndash; Nov 2026.</span></a>
-<a class="row" href="SPEC.md"><b>SPEC.md</b> — the law the tool implements<span>Integer cents,
-refusals, refunds, duplicates, cadence bands, the banner, the self-audit.</span></a>
-<a class="row" href="PROMPTS.md"><b>PROMPTS.md</b> — the three prompts, exactly as sent on camera</a>
-<a class="row" href="checker.py"><b>checker.py</b> — the blind Python rival
-<span>Written from the spec alone; 216 audits, 18,711 values, zero disagreements with the page.</span></a>
-
-<div class="warn">The two wrong builds from the episode are kept runnable, lies annotated:
-<a href="v1.html">v1</a> ("$37,251 a year&hellip; looks stable") and <a href="v2.html">v2</a>
-("$3,494 is being stolen"). The truth is $1,118. Don't run your business on either.</div>
-
-<div class="foot">Sample data is fictional; every merchant is invented. This page only sees
-charges — it can't tell you whether anyone still uses a tool, only what you pay for it.
-From the <em>Build It With AI</em> channel. No warranty.</div>
-</div>
+<header class="bar"><div class="wrap">
+  <div class="logo" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div><b>The Subscription Auditor</b>
+  <span class="sp"></span>
+  <a class="lnk hide-s" href="https://jonathangeorgegatz.github.io/tools/">More free tools</a>
+  <a class="lnk hide-s" href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">YouTube</a>
+  <button class="btn" id="theme" aria-label="Toggle dark mode">◐</button>
+</div></header>
+<main class="wrap">
+  <div class="eyebrow">Build It With AI · Episode 42 · free, offline, no account</div>
+  <h1>Every subscription on your card, priced by the year.</h1>
+  <p class="sub">One card-statement export in → the price creep, the duplicates, the two-card double pays, and the renewals about to land. One HTML file; nothing leaves your computer.</p>
+  <a class="open" href="Subscription_Auditor.html"><span><span class="t">Open The Subscription Auditor</span><span class="s" style="display:block">Press “Try the sample business”, or drop in your own CSV (Date, Description, Amount, Card).</span></span><span class="arr">→</span></a>
+  <div class="card stats"><div><b>216</b><span>full audits vs an independent Python rival</span></div><div><b>0</b><span>disagreements across 18,711 values</span></div><div><b>0</b><span>network requests — it runs offline</span></div></div>
+  <h2>Everything in the kit</h2>
+  <div class="files"><a class="file card" href="subscription-auditor-kit.zip"><span class="fi">ZIP</span><span><b>Download the whole kit</b><span>Tool, sample files, spec, prompts, Python checker, both wrong builds</span></span><span class="go">→</span></a><a class="file card" href="sample/statement.csv"><span class="fi">CSV</span><span><b>Sample statement — Cindermill Creative</b><span>Fictional 9-person studio; 393 rows, two cards, Dec 2024 – Nov 2026</span></span><span class="go">→</span></a><a class="file card" href="SPEC.md"><span class="fi">MD</span><span><b>SPEC.md — the law it follows</b><span>Integer cents, refusals, refunds, duplicates, cadence bands, banner, self-audit</span></span><span class="go">→</span></a><a class="file card" href="PROMPTS.md"><span class="fi">MD</span><span><b>PROMPTS.md</b><span>The three prompts, exactly as sent on camera</span></span><span class="go">→</span></a><a class="file card" href="checker.py"><span class="fi">PY</span><span><b>checker.py — the blind Python rival</b><span>Written from the spec alone, to check the page</span></span><span class="go">→</span></a></div>
+  <div class="warn"><b>Kept on purpose:</b> the two wrong builds from the episode still run, lies annotated — <a href="v1.html">v1</a> (“$37,251 a year… looks stable”) and <a href="v2.html">v2</a> (“$3,494 is being stolen”). The truth is $1,118. Don’t run your business on either.</div>
+  <footer>Sample data is fictional; every merchant is invented. The tool only sees charges — it can’t tell you whether anyone still uses a tool, only what you pay for it. From <a href="https://www.youtube.com/@jonathangatz">Build It With AI</a>. No warranty.</footer>
+</main>
+<script>document.getElementById("theme").addEventListener("click",()=>{const r=document.documentElement;r.dataset.theme=(r.dataset.theme==="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";});</script>
 </body>
 </html>
